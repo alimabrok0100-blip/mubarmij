@@ -426,4 +426,9 @@ const u=U.findIndex((_,i)=>[0,1,2].some(t=>!S.done[i+'-'+t]));if(u<0||u>=cur)ret
 tasks[0].insertAdjacentHTML('beforebegin',`<div class="c lk"><p>مهام هذه الوحدة (${cur+1}) مغلقة حتى تنجز ما قبلها. تابع من الوحدة ${u+1}: ${U[u].n}.</p><button class="p" data-a="jump" data-i="${u}">اذهب إلى الوحدة ${u+1}</button></div>`)};
 new MutationObserver(add).observe(A,{childList:true});add()})();
 </script>
+<script>
+(()=>{const A=document.getElementById('app'),ok=window.CSS&&CSS.supports('-webkit-text-security','disc');
+const fix=()=>A.querySelectorAll('#n,#tnm,#gr,#pw,#tc,#rp').forEach(f=>{f.autocomplete='off';if(ok&&f.type=='password'){f.type='text';f.style.webkitTextSecurity='disc';f.spellcheck=false;f.autocapitalize='off'}});
+new MutationObserver(fix).observe(A,{childList:true});fix()})();
+</script>
 </body></html>
