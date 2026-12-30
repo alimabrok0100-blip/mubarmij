@@ -195,8 +195,40 @@ function push(){if(!DB||!uid||S.g<0)return;clearTimeout(timer);timer=setTimeout(
 const box=(t)=>{$('lg').innerHTML='<textarea rows="8" readonly></textarea>';const a=$('lg').firstChild;a.value=t;a.select()};
 const line=r=>[String(r.name).replace(/^[=+\-@]+/,''),r.group,r.points,Object.keys(r.done||{}).length,Object.values(r.hints||{}).reduce((a,b)=>a+b,0),Object.values(r.ai||{}).flat().length,proofs(r)].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',');
 const HEAD='الاسم,المجموعة,النقاط,المنجز,التلميحات,أسئلة المساعد,إثبات الإنجاز\n';
+const RC=['#2f6fde','#e07a1f','#12936f','#9b4fd0'];
+function fp(F,d2){const lg=z=>{const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.001208650973866179,-.000005395239384953];let y=z,t=z+5.5;t-=(z+.5)*Math.log(t);let s=1.000000000190015;for(const k of c)s+=k/++y;return -t+Math.log(2.5066282746310005*s/z)};
+const cf=(a,b,x)=>{const nz=v=>Math.abs(v)<1e-30?1e-30:v;let c=1,d=1/nz(1-(a+b)*x/(a+1)),h=d;for(let m=1;m<=200;m++){for(const n of[m*(b-m)*x/((a+2*m-1)*(a+2*m)),-(a+m)*(a+b+m)*x/((a+2*m)*(a+2*m+1))]){d=1/nz(1+n*d);c=nz(1+n/c);h*=d*c}}return h};
+const a=d2/2,b=.5,x=d2/(d2+F);if(x<=0)return 0;if(x>=1)return 1;const t=Math.exp(lg(a+b)-lg(a)-lg(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?t*cf(a,b,x)/a:1-t*cf(b,a,1-x)/b}
+function desc(v){const n=v.length,s=[...v].sort((a,b)=>a-b),m=n?v.reduce((a,b)=>a+b,0)/n:0,ss=v.reduce((a,b)=>a+(b-m)**2,0);return{n,m,ss,sd:n>1?Math.sqrt(ss/(n-1)):0,med:n?(s[(n-1)>>1]+s[n>>1])/2:0,min:n?s[0]:0,max:n?s[n-1]:0}}
+function anova(C){const df=C.reduce((a,c)=>a+c.n,0)-4,sse=C.reduce((a,c)=>a+c.ss,0);if(C.some(c=>c.n<2)||!sse)return null;
+return [['نمط التلعيب (تنافسي / ذاتي)',[1,1,-1,-1]],['توزيع التكرار (موزع / مكثف)',[1,-1,1,-1]],['التفاعل بينهما',[1,-1,-1,1]]].map(([name,k])=>{const ss=k.reduce((a,x,i)=>a+x*C[i].m,0)**2/k.reduce((a,x,i)=>a+x*x/C[i].n,0),F=ss/(sse/df);return{name,ss,F,df,p:fp(F,df),eta:ss/(ss+sse)}})}
 async function research(){page='res';const A=$('app');A.textContent='جارٍ تحميل النتائج…';try{if(!DB)throw 0;const d=(await DB.collection('results').get()).docs.map(x=>x.data()).filter(r=>!r.judge);if(page!='res')return;
-A.innerHTML=`<div class="c"><h2>نتائج الطلاب (${d.length})</h2><div class="tw"><table><tr>${HEAD.trim().split(',').map(h=>`<th>${h}</th>`).join('')}</tr>${d.map(r=>`<tr>${[r.name,r.group,r.points,Object.keys(r.done||{}).length,Object.values(r.hints||{}).reduce((a,b)=>a+b,0),Object.values(r.ai||{}).flat().length,proofs(r)].map(v=>`<td>${clean(v)}</td>`).join('')}</tr>`).join('')}</table></div><p>بصيغة CSV للنسخ:</p><textarea rows="6" readonly>${clean(HEAD+d.map(line).join('\n'))}</textarea></div>`}catch(e){if(page=='res')A.textContent='تعذّر عرض النتائج. تحقق من صلاحيتك أو كلمة المرور ومن الاتصال.'}}
+const max=U.length*35,f=(x,k=1)=>x.toFixed(k),sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0),asks=r=>Object.values(r.ai||{}).flat().length,
+tasks=r=>Object.keys(r.done||{}).filter(k=>k[0]!='q'&&r.done[k]).length,
+by=G.map(g=>d.filter(r=>r.group==g)),C=by.map(l=>desc(l.map(r=>r.points||0))),all=desc(d.map(r=>r.points||0)),an=anova(C),
+pct=x=>max?Math.min(100,x/max*100):0,avg=(l,fn)=>l.length?l.reduce((a,r)=>a+fn(r),0)/l.length:0;
+const kpi=(l,v,n)=>`<div class="k"><span>${l}</span><b>${v}</b><small>${n}</small></div>`;
+const tb=(h,rows)=>`<div class="tw"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div>`;
+const tr=c=>`<tr>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+const dot=i=>`<i class="dot" style="background:${RC[i]}"></i>${G[i]}`;
+const bins=[0,1,2,3,4].map(b=>by.map(l=>l.filter(r=>Math.min(4,Math.floor(pct(r.points||0)/20))==b).length)),top=Math.max(1,...bins.map(b=>b.reduce((a,x)=>a+x,0)));
+A.innerHTML=`<style>.rd{display:grid;gap:14px}.rd .c{margin:0}.rd h2{margin-top:0}.rh{background:var(--hero);color:#fff;border-radius:16px;padding:20px;border-bottom:4px solid var(--gold)}.rh h2{color:#fff;margin:0 0 4px}.rh button{margin:10px 0 0 8px}
+.ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.k{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid}.k b{font-size:2rem;color:var(--pri);font-variant-numeric:tabular-nums}.k span,.k small,.rd .m{color:var(--mut)}
+.rd table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.rd th,.rd td{padding:8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}.rd th{background:var(--soft)}.rd .tw{overflow:auto;max-height:460px}
+.br{display:grid;grid-template-columns:110px 1fr 56px;gap:8px;align-items:center;margin:9px 0}.tr{display:flex;height:16px;background:var(--soft);border-radius:4px;overflow:hidden}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
+.rd input,.rd select{padding:9px;margin:0 0 8px 8px;max-width:100%}@media print{header,nav,footer,.np{display:none!important}.rd .tw{max-height:none}}</style>
+<div class="rd"><div class="rh"><h2>لوحة الباحث</h2><div>تصميم عاملي 2×2 · الدرجة العظمى ${max} · حُدّثت ${new Date().toLocaleString('ar-EG')}</div><button class="np" id="rr">تحديث البيانات</button><button class="np" id="rx">تنزيل CSV</button><button class="np" id="rz">طباعة / PDF</button></div>
+<div class="ks">${kpi('عدد الطلاب',d.length,'بدون حسابات التحكيم')}${kpi('متوسط النقاط',f(all.m),'الانحراف المعياري '+f(all.sd))}${kpi('متوسط الإنجاز',f(pct(all.m),0)+'%','من الدرجة العظمى')}${kpi('المهام المنجزة',f(avg(d,tasks)),'للطالب، من '+U.length*3)}${kpi('أسئلة المساعد',f(avg(d,asks)),'متوسط للطالب')}${kpi('التلميحات',f(avg(d,r=>sum(r.hints))),'متوسط للطالب')}</div>
+<div class="c"><h2>متوسط النقاط حسب المجموعة</h2>${C.map((c,i)=>`<div class="br"><span>${dot(i)}</span><div class="tr"><div style="width:${pct(c.m)}%;background:${RC[i]}"></div></div><b>${c.n?f(c.m):'—'}</b></div>`).join('')}</div>
+<div class="c"><h2>الإحصاء الوصفي للنقاط</h2>${tb(['المجموعة','ن','المتوسط','الانحراف','الوسيط','الأدنى','الأعلى'],C.map((c,i)=>tr([dot(i),c.n,...(c.n?[f(c.m,2),c.n>1?f(c.sd,2):'—',f(c.med),c.min,c.max]:['—','—','—','—','—'])])).join(''))}</div>
+<div class="c"><h2>تحليل التباين الثنائي (النوع الثالث)</h2>${an?tb(['مصدر التباين','مجموع المربعات','ف (1، '+an[0].df+')','الدلالة p','مربع إيتا الجزئي','القرار عند 0.05'],an.map(a=>tr([a.name,f(a.ss,2),f(a.F,2),a.p<.001?'< 0.001':f(a.p,3),f(a.eta,3),a.p<.05?'<b>دال</b>':'غير دال'])).join('')):'<p class="m">يظهر التحليل عند وجود طالبين على الأقل في كل مجموعة مع تباين في الدرجات.</p>'}<p class="m">تحليل استكشافي لنقاط المنصة. لا يغني عن تحليل أدوات البحث (الاختبار وبطاقة الملاحظة) ولا عن فحص اعتدالية التوزيع وتجانس التباين.</p></div>
+<div class="c"><h2>توزيع الدرجات</h2>${bins.map((b,j)=>`<div class="br"><span dir="ltr">${j*20}–${j*20+20}%</span><div class="tr">${b.map((n,i)=>`<div title="${G[i]}: ${n}" style="width:${n/top*100}%;background:${RC[i]}"></div>`).join('')}</div><b>${b.reduce((a,x)=>a+x,0)}</b></div>`).join('')}<div>${G.map((g,i)=>dot(i)).join(' &nbsp; ')}</div></div>
+<div class="c"><h2>نسبة إنجاز مهام كل وحدة</h2>${tb(['الوحدة',...G],U.map((u,x)=>`<tr><td>${x+1}. ${clean(u.n)}</td>${by.map(l=>{if(!l.length)return '<td>—</td>';const v=avg(l,r=>[0,1,2].filter(t=>(r.done||{})[x+'-'+t]).length/3*100);return `<td style="background:rgba(47,111,222,${v/260})">${f(v,0)}%</td>`}).join('')}</tr>`).join(''))}</div>
+<div class="c"><h2>سجل الطلاب</h2><div class="np"><input id="rq" type="search" placeholder="ابحث بالاسم"><select id="rg"><option value="">كل المجموعات</option>${G.map(g=>`<option>${g}</option>`).join('')}</select><select id="rs"><option value="p">الأعلى نقاطًا</option><option value="l">الأقل نقاطًا</option><option value="n">الاسم</option></select></div><div class="tw"><table id="rt"></table></div></div></div>`;
+const draw=()=>{const q=$('rq').value.trim(),g=$('rg').value,s=$('rs').value;const L=d.filter(r=>String(r.name).includes(q)&&(!g||r.group==g)).sort((a,b)=>s=='n'?String(a.name).localeCompare(b.name,'ar'):(s=='p'?1:-1)*((b.points||0)-(a.points||0)));
+$('rt').innerHTML=`<tr>${['الاسم','المجموعة','النقاط','المهام','التلميحات','أسئلة المساعد','آخر نشاط','إثبات الإنجاز'].map(h=>`<th>${h}</th>`).join('')}</tr>`+(L.map(r=>tr([clean(r.name),clean(r.group),clean(r.points),tasks(r),sum(r.hints),asks(r),r.updated?new Date(r.updated).toLocaleDateString('ar-EG'):'—',`<details><summary>عرض</summary><div style="white-space:normal;min-width:220px">${clean(proofs(r)||'لا يوجد')}</div></details>`])).join('')||'<tr><td colspan="8">لا توجد نتائج مطابقة.</td></tr>')};
+draw();$('rq').oninput=$('rg').onchange=$('rs').onchange=draw;$('rr').onclick=research;$('rz').onclick=()=>print();
+$('rx').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+HEAD+d.map(line).join('\n')],{type:'text/csv'}));a.download='نتائج_الطلاب.csv';a.click()}}catch(e){if(page=='res')A.textContent='تعذّر عرض النتائج. تحقق من صلاحيتك أو كلمة المرور ومن الاتصال.'}}
 let teach=false;
 const sec=(h,l)=>`<div class="c"><h2>${h}</h2><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 const guides=()=>`<div class="guides">${[['guide','user','دليلك','كيف تتعلم وتنجز المهام في مجموعتك']].map(g=>`<button data-a="${g[0]}"><span class="tile">${I(g[1])}</span><span><b>${g[2]}</b><br>${g[3]}</span></button>`).join('')}</div>`;
@@ -288,12 +320,7 @@ function add(){
   const n=Object.keys(S.done).length;
   box.innerHTML=`<h2>خريطة مهاراتي</h2><p>أنجزت ${n} من 24 مهمة</p><div class="mp">${U.map((x,u)=>`<button data-a="jump" data-i="${u}">${x.n}<br>${x.t.map((_,t)=>`<i class="${S.done[u+'-'+t]?'on':''}"></i>`).join('')}<span class="m">${x.t.filter((_,t)=>S.done[u+'-'+t]).length}/3</span></button>`).join('')}</div>`;
   app.append(box);
- }else if(page=='res'){
-  const tb=app.querySelector('table');if(!tb)return;
-  const g={};[...tb.rows].slice(1).forEach(r=>{const c=[...r.cells].map(d=>d.textContent);(g[c[1]]=g[c[1]]||[]).push(c.slice(2,6).map(Number))});
-  const mean=(a,i)=>(a.reduce((s,r)=>s+r[i],0)/a.length).toFixed(1);
-  box.innerHTML=`<h2>متوسطات المجموعات</h2><div class="tw"><table><tr><th>المجموعة</th><th>العدد</th><th>النقاط</th><th>المهام المنجزة</th><th>التلميحات</th><th>أسئلة المساعد</th></tr>${Object.entries(g).map(([k,a])=>`<tr><td>${clean(k)}</td><td>${a.length}</td>${[0,1,2,3].map(i=>`<td>${mean(a,i)}</td>`).join('')}</tr>`).join('')}</table></div><p class="m">متوسطات وصفية لمتابعة التطبيق، وليست اختبار دلالة.</p>`;
-  app.prepend(box);
+ 
  }
 }
 new MutationObserver(add).observe(app,{childList:true,subtree:true});add();
